@@ -51,12 +51,47 @@ return {
   },
   {
     "nvim-treesitter/nvim-treesitter",
+    init = function()
+      -- Cython isn't in nvim-treesitter's parser list; register it by hand.
+      vim.api.nvim_create_autocmd("User", {
+        pattern = "TSUpdate",
+        callback = function()
+          require("nvim-treesitter.parsers").cython = {
+            install_info = {
+              url = "https://github.com/b0o/tree-sitter-cython",
+              branch = "master", -- nvim-treesitter assumes "main" otherwise
+              queries = "queries",
+            },
+          }
+        end,
+      })
+      -- .pyx/.pxd/.pxi have filetype "pyrex"; use the cython parser for them.
+      vim.treesitter.language.register("cython", "pyrex")
+      -- Highlight names defined by class/struct/cppclass/enum/fused/ctypedef as types.
+      local files = vim.treesitter.query.get_files("cython", "highlights")
+      if #files > 0 then
+        local src = {}
+        for _, f in ipairs(files) do
+          table.insert(src, table.concat(vim.fn.readfile(f), "\n"))
+        end
+        table.insert(src, [[
+          (class_definition name: (identifier) @type.definition)
+          (struct (c_identifier name: (identifier) @type.definition))
+          (cppclass (c_identifier name: (identifier) @type.definition))
+          (enum . (identifier) @type.definition)
+          (fused . (identifier) @type.definition)
+          (ctypedef_statement (cvar_decl (identifier) @type.definition))
+        ]])
+        pcall(vim.treesitter.query.set, "cython", "highlights", table.concat(src, "\n"))
+      end
+    end,
     opts = {
       indent = { enable = true },
       ensure_installed = {
         "bash",
         "c",
         "cpp",
+        "cython",
         "python",
         "lua",
         "rust",
