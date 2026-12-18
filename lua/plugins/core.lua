@@ -47,6 +47,15 @@ return {
     "neovim/nvim-lspconfig",
     opts = {
       inlay_hints = { enabled = false },
+      servers = {
+        cython_lsp = {
+          mason = false,
+          cmd = { vim.fn.expand("~/repos/cython-lsp/.venv/bin/cython-lsp") },
+          filetypes = { "pyrex" },
+          root_markers = { "pyproject.toml", "setup.py", "setup.cfg", ".git" },
+          init_options = { lint = false },
+        },
+      },
     },
   },
   {

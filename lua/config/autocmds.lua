@@ -18,6 +18,13 @@ function _G.cython_tagfunc(pattern, flags, info)
   if flags:find("i") then
     return vim.NIL -- insert-mode completion: use the normal tag search
   end
+  -- Ctrl-] on a word: ask cython-lsp first, fall back to the tags file.
+  if flags:find("c") and #vim.lsp.get_clients({ bufnr = 0, name = "cython_lsp" }) > 0 then
+    local res = vim.lsp.tagfunc(pattern, flags)
+    if type(res) == "table" and #res > 0 then
+      return res
+    end
+  end
   local expr = flags:find("r") and pattern or "^" .. vim.fn.escape(pattern, [[\.*$^~[]]) .. "$"
   local cur = vim.fn.fnamemodify(info.buf_ffname, ":p")
   local tags = vim.fn.taglist(expr, cur)
